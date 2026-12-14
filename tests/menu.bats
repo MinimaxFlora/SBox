@@ -66,22 +66,22 @@ setup() {
 }
 
 @test "help and version subcommands work without tty" {
-    run "$SBOX_TEST_ROOT/sbox.sh" help
+    run bash "$SBOX_TEST_ROOT/sbox.sh" help
     [ "$status" -eq 0 ]
     [[ "$output" == *"子命令"* ]]
     [[ "$output" == *"install.sh"* ]]
-    run "$SBOX_TEST_ROOT/sbox.sh" version
+    run bash "$SBOX_TEST_ROOT/sbox.sh" version
     [ "$status" -eq 0 ]
     [[ "$output" == SBox\ v* ]]
 }
 
 @test "unknown subcommand fails with usage" {
-    run "$SBOX_TEST_ROOT/sbox.sh" nosuchcmd
+    run bash "$SBOX_TEST_ROOT/sbox.sh" nosuchcmd
     [ "$status" -eq 2 ]
 }
 
 @test "no arguments without tty prints usage instead of hanging" {
-    run bash -c "'$SBOX_TEST_ROOT/sbox.sh' </dev/null"
+    run bash -c "bash '$SBOX_TEST_ROOT/sbox.sh' </dev/null"
     [ "$status" -eq 0 ]
     [[ "$output" == *"用法"* ]]
 }

@@ -60,7 +60,7 @@ setup() {
 @test "status subcommand reports state without service" {
     make_installed_state
     run env SBOX_STATE_DIR="$SBOX_STATE_DIR" SBOX_NO_GUM=1 \
-        "$SBOX_TEST_ROOT/sbox.sh" status
+        bash "$SBOX_TEST_ROOT/sbox.sh" status
     [[ "$output" == *"状态目录"* ]]
     [[ "$output" == *"sing-box 内核"* ]]
 }
