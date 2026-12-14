@@ -17,6 +17,10 @@
 : "${SBOX_PROJECT_URL:=https://github.com/MinimaxFlora/SBox}"
 : "${SBOX_CORE_REPO:=SagerNet/sing-box}"
 : "${SBOX_LEGACY_CORE_VERSION:=1.10.7}"
+# 版本探测全部失败时的内置兜底正式版，避免安装流程直接中断。
+: "${SBOX_DEFAULT_CORE_VERSION:=1.14.9}"
+# GitHub 不可达时的下载镜像前缀（空格分隔，置空可禁用）。
+: "${SBOX_GITHUB_MIRRORS:=https://gh-proxy.com https://ghproxy.net}"
 export SBOX_DIR SBOX_BIN SBOX_CONFIG SBOX_CONFIG_10 SBOX_CONFIG_11
 export SBOX_SERVICE_NAME SBOX_SCRIPT_PATH SBOX_VERSION_FILE
 
@@ -381,42 +385,161 @@ valid_core_version() {
     [[ "$major" -gt 1 || "$minor" -ge 10 ]]
 }
 
-# 版本探测：jsDelivr 数据 API 优先，GitHub releases 页兜底。填充 latest/prerelease 全局量。
+# 从 releases/tag/vX.Y.Z 形式的 URL 中提取版本号。
+core_version_from_url() {
+    printf '%s' "$1" |
+        sed -n 's#.*/tag/v\{0,1\}\([0-9][0-9A-Za-z.-]*\)$#\1#p'
+}
+
+# 经某个 GitHub 入口（官方或镜像前缀）解析 latest 重定向。
+# 必须读 redirect_url 或带 -L 跟随：只做 HEAD 不跟随拿到的仍是
+# .../releases/latest 本身，解析不出版本号（曾导致安装直接报错）。
+_core_latest_via_redirect() {
+    local base="$1" url="" version=""
+    url="$(curl -fsS --connect-timeout 5 --max-time 10 -o /dev/null \
+        -w '%{redirect_url}' "${base}/${SBOX_CORE_REPO}/releases/latest" \
+        2>/dev/null || true)"
+    version="$(core_version_from_url "$url")"
+    if [[ -z "$version" ]]; then
+        url="$(curl -fsSL --connect-timeout 5 --max-time 10 -o /dev/null \
+            -w '%{url_effective}' "${base}/${SBOX_CORE_REPO}/releases/latest" \
+            2>/dev/null || true)"
+        version="$(core_version_from_url "$url")"
+    fi
+    [[ -n "$version" ]] && printf '%s\n' "$version"
+}
+
+# jsDelivr 数据 API：versions 列表中第一个无后缀的即最新正式版。
+_core_latest_via_jsdelivr() {
+    local body=""
+    body="$(curl -fsS --connect-timeout 5 --max-time 10 \
+        "https://data.jsdelivr.com/v1/package/gh/${SBOX_CORE_REPO}" \
+        2>/dev/null || true)"
+    [[ -n "$body" ]] || return 1
+    printf '%s' "$body" |
+        grep -oE '"[0-9]+\.[0-9]+\.[0-9]+"' | head -n 1 | tr -d '"'
+}
+
+# releases 列表页兜底：页面中第一个正式版 tag。
+_core_latest_via_releases_page() {
+    local base="$1" body=""
+    body="$(curl -fsSL --connect-timeout 5 --max-time 15 \
+        "${base}/${SBOX_CORE_REPO}/releases" 2>/dev/null || true)"
+    [[ -n "$body" ]] || return 1
+    printf '%s' "$body" |
+        grep -oE 'releases/tag/v[0-9]+\.[0-9]+\.[0-9]+"' |
+        head -n 1 | sed 's#.*/v##; s/"$//'
+}
+
+# 最新正式版多源解析：官方重定向 → 镜像重定向 → jsDelivr → 列表页。
+# 全部失败返回非零且无输出，由调用方降级（内置版本/手动输入）。
+resolve_latest_core_version() {
+    local version="" mirror
+    version="$(_core_latest_via_redirect "https://github.com" || true)"
+    if [[ -z "$version" ]]; then
+        for mirror in $SBOX_GITHUB_MIRRORS; do
+            version="$(_core_latest_via_redirect "${mirror}/https://github.com" || true)"
+            [[ -n "$version" ]] && break
+        done
+    fi
+    [[ -n "$version" ]] || version="$(_core_latest_via_jsdelivr || true)"
+    [[ -n "$version" ]] ||
+        version="$(_core_latest_via_releases_page "https://github.com" || true)"
+    if [[ -n "$version" ]] && valid_core_version "$version" &&
+        [[ "$version" != *-* ]]; then
+        printf '%s\n' "$version"
+        return 0
+    fi
+    return 1
+}
+
+# 版本探测：填充 latest/prerelease 全局量，供状态头与菜单 8 展示。
 lapre() {
-    latest_core_version=""
+    latest_core_version="$(resolve_latest_core_version || true)"
     prerelease_core_version=""
     local body=""
-    body="$(curl -fsS --max-time 3 \
-        "https://data.jsdelivr.com/v1/package/gh/${SBOX_CORE_REPO}" 2>/dev/null || true)"
+    body="$(curl -fsS --connect-timeout 5 --max-time 10 \
+        "https://data.jsdelivr.com/v1/package/gh/${SBOX_CORE_REPO}" \
+        2>/dev/null || true)"
     if [[ -n "$body" ]]; then
-        latest_core_version="$(printf '%s' "$body" |
-            grep -oE '"[0-9]+\.[0-9]+\.[0-9]+"' | head -n 1 | tr -d '"' || true)"
         prerelease_core_version="$(printf '%s' "$body" |
-            grep -oE '"[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+"' | head -n 1 | tr -d '"' || true)"
-    fi
-    if [[ -z "$latest_core_version" ]]; then
-        latest_core_version="$(resolve_latest_core_version || true)"
+            grep -oE '"[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+"' |
+            head -n 1 | tr -d '"' || true)"
     fi
     if [[ -z "$prerelease_core_version" ]]; then
-        body="$(curl -fsS --max-time 5 \
+        body="$(curl -fsSL --connect-timeout 5 --max-time 15 \
             "https://github.com/${SBOX_CORE_REPO}/releases" 2>/dev/null || true)"
         prerelease_core_version="$(printf '%s' "$body" |
             grep -oE 'releases/tag/v[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+' |
             head -n 1 | sed 's#.*/v##' || true)"
-        if [[ -z "$latest_core_version" ]]; then
-            latest_core_version="$(printf '%s' "$body" |
-                grep -oE 'releases/tag/v[0-9]+\.[0-9]+\.[0-9]+"' |
-                head -n 1 | sed 's#.*/v##; s/"$//' || true)"
-        fi
     fi
     core_installed_version >/dev/null
 }
 
-resolve_latest_core_version() {
-    local url=""
-    url="$(curl -fsSI --max-time 10 -o /dev/null -w '%{url_effective}' \
-        "https://github.com/${SBOX_CORE_REPO}/releases/latest" 2>/dev/null || true)"
-    printf '%s' "$url" | sed -n 's#.*/tag/v\{0,1\}\([0-9][0-9A-Za-z.-]*\)$#\1#p'
+# 版本探测失败时的降级选择：内置正式版（默认）/手动输入/旧版/取消。
+# 非交互环境直接用内置版继续，不让自动化安装卡死。结果输出到 stdout。
+prompt_core_version_fallback() {
+    if [[ ! -t 0 && "${SBOX_CORE_FALLBACK_INTERACTIVE:-}" != "1" ]]; then
+        sbox_warn "无法获取最新正式版版本号，改用内置正式版 v${SBOX_DEFAULT_CORE_VERSION} 继续"
+        printf '%s\n' "$SBOX_DEFAULT_CORE_VERSION"
+        return 0
+    fi
+    local choice="" manual=""
+    while true; do
+        printf '无法获取最新正式版版本号（网络或 GitHub 不可达），请选择：\n' >&2
+        printf ' 1. 使用内置正式版 v%s 继续（回车默认）\n' \
+            "$SBOX_DEFAULT_CORE_VERSION" >&2
+        printf ' 2. 手动输入版本号（如 1.14.9）\n' >&2
+        printf ' 3. 使用旧版 %s（无 AnyTLS）\n' "$SBOX_LEGACY_CORE_VERSION" >&2
+        printf ' 0. 取消\n' >&2
+        read -r -p "请选择 [0-3]：" choice || return 1
+        case "$choice" in
+        "" | 1)
+            printf '%s\n' "$SBOX_DEFAULT_CORE_VERSION"
+            return 0
+            ;;
+        2)
+            read -r -p "请输入内核版本号：" manual || return 1
+            manual="${manual#v}"
+            if valid_core_version "$manual"; then
+                printf '%s\n' "$manual"
+                return 0
+            fi
+            sbox_warn "版本号无效：${manual}（需为 1.10 以上，如 1.14.9）"
+            ;;
+        3)
+            printf '%s\n' "$SBOX_LEGACY_CORE_VERSION"
+            return 0
+            ;;
+        0)
+            return 1
+            ;;
+        *) sbox_warn "输入无效，请输入 0-3" ;;
+        esac
+    done
+}
+
+# 内核包下载：官方直链失败后逐个尝试镜像前缀。
+# 镜像内容不可信，最终靠解压后的版本自检把关（见 install_core_version）。
+download_core_tarball() {
+    local version="$1" pkg="$2" dest="$3"
+    local path="${SBOX_CORE_REPO}/releases/download/v${version}/${pkg}.tar.gz"
+    local -a urls=("https://github.com/${path}")
+    local mirror
+    for mirror in $SBOX_GITHUB_MIRRORS; do
+        urls+=("${mirror}/https://github.com/${path}")
+    done
+    local url
+    for url in "${urls[@]}"; do
+        sbox_info "正在下载 sing-box 内核 v${version}：${url}"
+        if curl -fL --connect-timeout 10 --retry 1 --progress-bar \
+            -o "$dest" "$url"; then
+            return 0
+        fi
+        sbox_warn "下载失败，尝试下一个来源……"
+        rm -f "$dest"
+    done
+    return 1
 }
 
 # 下载并安装指定版本内核：临时目录解压、安全路径校验、版本自检、旧内核备份回滚。
@@ -429,13 +552,11 @@ install_core_version() {
     [[ -n "$cpu" ]] || sbox_detect_system || return 1
     mkdir -p "$SBOX_DIR" || return 1
     local pkg="sing-box-${version}-linux-${cpu}"
-    local url="https://github.com/${SBOX_CORE_REPO}/releases/download/v${version}/${pkg}.tar.gz"
     local tmpdir tarball
     tmpdir="$(mktemp -d "${SBOX_DIR}/.core.XXXXXX")" || return 1
     tarball="${tmpdir}/${pkg}.tar.gz"
-    sbox_info "正在下载 sing-box 内核 v${version}（linux-${cpu}）……"
-    if ! curl -fL --retry 2 --progress-bar -o "$tarball" "$url"; then
-        sbox_error "内核下载失败，请检查 GitHub 连通性后重跑：${url}"
+    if ! download_core_tarball "$version" "$pkg" "$tarball"; then
+        sbox_error "内核下载失败（官方与镜像均不可达），请检查网络后重跑"
         rm -rf "$tmpdir"
         return 1
     fi
@@ -511,10 +632,9 @@ install_core() {
     fi
     case "$target" in
     latest)
-        target="$(resolve_latest_core_version)"
+        target="$(resolve_latest_core_version || true)"
         if [[ -z "$target" ]]; then
-            sbox_error "无法获取最新正式版版本号，请检查网络"
-            return 1
+            target="$(prompt_core_version_fallback)" || return 1
         fi
         ;;
     legacy) target="$SBOX_LEGACY_CORE_VERSION" ;;
@@ -559,8 +679,11 @@ update_core_menu() {
         read -r -p "请选择 [0-3]：" choice || return 1
         case "$choice" in
         1)
-            target="$(resolve_latest_core_version)"
+            target="$(resolve_latest_core_version || true)"
             [[ -n "$target" ]] || target="$latest_core_version"
+            if [[ -z "$target" ]]; then
+                target="$(prompt_core_version_fallback)" || continue
+            fi
             ;;
         2)
             lapre

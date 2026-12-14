@@ -85,3 +85,36 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"用法"* ]]
 }
+
+@test "main menu text mode is grouped with status dashboard" {
+    run bash -c "
+        export SBOX_STATE_DIR='$SBOX_STATE_DIR' SBOX_NO_GUM=1 SBOX_OFFLINE=1
+        source '$SBOX_TEST_ROOT/tests/helper.bash'
+        source_sbox_modules
+        printf '0\n' | main_menu
+    "
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"╭─ 状态"* ]]
+    [[ "$output" == *"── 安装管理 ──"* ]]
+    [[ "$output" == *"── 高级功能 ──"* ]]
+}
+
+@test "menu choose passes styled gum options" {
+    local fakebin="$SBOX_STATE_DIR/fakebin"
+    mkdir -p "$fakebin"
+    cat >"$fakebin/gum" <<'EOS'
+#!/bin/sh
+printf '%s\n' "$@" >"$GUM_ARGS_FILE"
+cat >/dev/null
+printf '3. 变更配置\n'
+EOS
+    chmod +x "$fakebin/gum"
+    export GUM_ARGS_FILE="$SBOX_STATE_DIR/gum.args"
+    PATH="$fakebin:$PATH" SBOX_NO_GUM="" SBOX_MENU_FORCE_GUM=1 \
+        menu_choose "主菜单" "一键安装" "删除卸载" "变更配置"
+    [ "$MENU_CHOICE" = "3" ]
+    grep -q -- '--cursor.foreground' "$GUM_ARGS_FILE"
+    grep -q -- '--header.foreground' "$GUM_ARGS_FILE"
+    grep -q -- '--height' "$GUM_ARGS_FILE"
+    grep -q '❯' "$GUM_ARGS_FILE"
+}

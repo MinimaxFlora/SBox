@@ -37,7 +37,8 @@ ui_gum_version() {
 # Gum needs a real terminal; under a pipe its widgets would hang or
 # corrupt captured output, so fall back to text there.
 ui_use_gum() {
-    ui_has_gum && [[ -t 0 && -t 2 ]]
+    ui_has_gum &&
+        { [[ -t 0 && -t 2 ]] || [[ "${SBOX_UI_FORCE_GUM:-}" == "1" ]]; }
 }
 
 _ui_gum_latest_version() {
@@ -193,9 +194,13 @@ ui_choose() {
     shift
     (($# > 0)) || return 1
     if ui_use_gum; then
-        local selected
-        selected="$("$SBOX_GUM_BIN" choose --header "$prompt" \
-            --cursor.foreground 212 --selected.foreground 212 "$@")" ||
+        local selected height=$(($# + 2))
+        [[ $height -gt 22 ]] && height=22
+        selected="$("$SBOX_GUM_BIN" choose \
+            --header "${prompt}（↑↓ 选择，Enter 确认，Esc 返回）" \
+            --cursor "❯ " --height "$height" \
+            --cursor.foreground 212 --selected.foreground 212 \
+            --header.foreground 99 --item.foreground 252 "$@")" ||
             return 1
         printf '%s\n' "$selected"
         return 0
@@ -203,9 +208,12 @@ ui_choose() {
     local -a options=("$@")
     local i answer
     ui_heading "$prompt"
+    printf '%s\n' "────────────────────────────────────────" >&2
     for i in "${!options[@]}"; do
-        printf '  %d) %s\n' "$((i + 1))" "${options[$i]}" >&2
+        printf '  %s%2d.%s %s\n' "$SBOX_C_BOLD$SBOX_C_CYAN" \
+            "$((i + 1))" "$SBOX_C_RESET" "${options[$i]}" >&2
     done
+    printf '%s\n' "────────────────────────────────────────" >&2
     while true; do
         _ui_read_line answer "请输入序号: " || return 1
         if [[ "$answer" =~ ^[0-9]+$ ]] &&
@@ -223,8 +231,11 @@ ui_multi_choose() {
     shift
     (($# > 0)) || return 1
     if ui_use_gum; then
-        "$SBOX_GUM_BIN" choose --no-limit --header "$prompt" \
-            --cursor.foreground 212 --selected.foreground 212 "$@"
+        "$SBOX_GUM_BIN" choose --no-limit \
+            --header "${prompt}（空格多选，Enter 确认）" \
+            --cursor "❯ " --cursor.foreground 212 \
+            --selected.foreground 212 --header.foreground 99 \
+            --item.foreground 252 "$@"
         return $?
     fi
     local -a options=("$@")

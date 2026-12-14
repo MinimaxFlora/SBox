@@ -27,7 +27,18 @@ fi
 menu_use_gum() {
     [[ "${SBOX_NO_GUM:-}" != "1" ]] &&
         command -v gum >/dev/null 2>&1 &&
-        [[ -t 0 && -t 1 ]]
+        { [[ -t 0 && -t 1 ]] || [[ "${SBOX_MENU_FORCE_GUM:-}" == "1" ]]; }
+}
+
+# 文本菜单配色：仅真实终端启用，管道/日志保持纯文本。
+menu_colors() {
+    MENU_C_RESET="" MENU_C_NUM="" MENU_C_HEAD="" MENU_C_DIM=""
+    if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+        MENU_C_RESET=$'\033[0m'
+        MENU_C_NUM=$'\033[1;36m'
+        MENU_C_HEAD=$'\033[1;35m'
+        MENU_C_DIM=$'\033[2m'
+    fi
 }
 
 # 通用选择器：menu_choose "标题" "选项一" "选项二" ...（选项不带编号）
@@ -38,13 +49,19 @@ menu_choose() {
     local -a items=("$@")
     MENU_CHOICE=""
     if menu_use_gum; then
-        local picked="" i
+        local picked="" i height
         local -a labelled=()
         for i in "${!items[@]}"; do
             labelled+=("$((i + 1)). ${items[$i]}")
         done
+        height=$((${#items[@]} + 2))
+        [[ $height -gt 22 ]] && height=22
         picked="$(printf '%s\n' "${labelled[@]}" |
-            gum choose --header "$title" --cursor "› " 2>/dev/null || true)"
+            gum choose --header "${title}（↑↓ 选择，Enter 确认，Esc 返回）" \
+                --cursor "❯ " --height "$height" \
+                --cursor.foreground 212 --selected.foreground 212 \
+                --header.foreground 99 --item.foreground 252 \
+                2>/dev/null || true)"
         if [[ -z "$picked" ]]; then
             MENU_CHOICE="0"
             return 0
@@ -53,10 +70,16 @@ menu_choose() {
         return 0
     fi
     local i
-    printf '%s\n' "$title"
+    menu_colors
+    printf '\n%s%s%s\n' "$MENU_C_HEAD" "$title" "$MENU_C_RESET"
+    printf '%s%s%s\n' "$MENU_C_DIM" \
+        "────────────────────────────────────────" "$MENU_C_RESET"
     for i in "${!items[@]}"; do
-        printf ' %2d. %s\n' "$((i + 1))" "${items[$i]}"
+        printf '  %s%2d.%s %s\n' "$MENU_C_NUM" "$((i + 1))" \
+            "$MENU_C_RESET" "${items[$i]}"
     done
+    printf '%s%s%s\n' "$MENU_C_DIM" \
+        "────────────────────────────────────────" "$MENU_C_RESET"
     read -r -p "请选择：" MENU_CHOICE || MENU_CHOICE="0"
 }
 
@@ -720,15 +743,72 @@ main_menu_items=(
 )
 
 main_menu_banner() {
-    cat <<'EOF'
-   ____  ____
-  / ___|| __ )  _____  __
-  \___ \|  _ \ / _ \ \/ /
-   ___) | |_) | (_) >  <
-  |____/|____/ \___/_/\_\
-EOF
-    printf 'Vless-reality-vision、Vmess-ws(tls)+Argo、Hy2、Tuic、Anytls 五协议共存脚本\n'
-    printf '脚本快捷方式：sbox\n\n'
+    local banner=""
+    banner+='   ____  ____'$'\n'
+    banner+='  / ___|| __ )  _____  __'$'\n'
+    banner+='  \___ \|  _ \ / _ \ \/ /'$'\n'
+    banner+='   ___) | |_) | (_) >  <'$'\n'
+    banner+="  |____/|____/ \___/_/\_\\"$'\n'
+    banner+='Vless-reality-vision、Vmess-ws(tls)+Argo、Hy2、Tuic、Anytls 五协议共存'
+    if menu_use_gum; then
+        gum style --border rounded --border-foreground 212 \
+            --foreground 252 --padding "0 1" "$banner"
+    else
+        menu_colors
+        printf '%s╭────────────────────────────────────────%s\n' \
+            "$MENU_C_NUM" "$MENU_C_RESET"
+        local line
+        while IFS= read -r line; do
+            printf '%s│%s %s\n' "$MENU_C_NUM" "$MENU_C_RESET" "$line"
+        done <<<"$banner"
+        printf '%s╰────────────────────────────────────────%s\n' \
+            "$MENU_C_NUM" "$MENU_C_RESET"
+    fi
+    printf '脚本快捷方式：sbox\n'
+}
+
+# 状态头固定在菜单上方并加框，与选项区分开；每轮重绘不堆叠。
+menu_status_dashboard() {
+    local status=""
+    status="$(show_status_header)"
+    if menu_use_gum; then
+        gum style --border rounded --border-foreground 99 \
+            --foreground 252 --padding "0 1" "$status"
+    else
+        menu_colors
+        printf '%s╭─ 状态 ────────────────────────────────%s\n' \
+            "$MENU_C_NUM" "$MENU_C_RESET"
+        local line
+        while IFS= read -r line; do
+            printf '%s│%s %s\n' "$MENU_C_NUM" "$MENU_C_RESET" "$line"
+        done <<<"$status"
+        printf '%s╰────────────────────────────────────────%s\n' \
+            "$MENU_C_NUM" "$MENU_C_RESET"
+    fi
+}
+
+# 文本主菜单：按功能分组展示，编号与分发逻辑不变。
+main_menu_text_items() {
+    local i
+    menu_colors
+    printf '\n%s主菜单%s %s（输入序号，Enter 确认）%s\n' \
+        "$MENU_C_HEAD" "$MENU_C_RESET" "$MENU_C_DIM" "$MENU_C_RESET"
+    for i in "${!main_menu_items[@]}"; do
+        case $i in
+        0) printf '%s  ── 安装管理 ──%s\n' "$MENU_C_DIM" "$MENU_C_RESET" ;;
+        2) printf '%s  ── 配置与服务 ──%s\n' "$MENU_C_DIM" "$MENU_C_RESET" ;;
+        6) printf '%s  ── 更新与查看 ──%s\n' "$MENU_C_DIM" "$MENU_C_RESET" ;;
+        10) printf '%s  ── 高级功能 ──%s\n' "$MENU_C_DIM" "$MENU_C_RESET" ;;
+        15) printf '%s  ── 其他 ──%s\n' "$MENU_C_DIM" "$MENU_C_RESET" ;;
+        esac
+        if [[ $i -eq 16 ]]; then
+            printf '  %s 0.%s %s\n' "$MENU_C_NUM" "$MENU_C_RESET" \
+                "${main_menu_items[$i]}"
+        else
+            printf '  %s%2d.%s %s\n' "$MENU_C_NUM" "$((i + 1))" \
+                "$MENU_C_RESET" "${main_menu_items[$i]}"
+        fi
+    done
 }
 
 # 分发一轮选择；返回 99 表示退出主菜单。
@@ -787,26 +867,15 @@ main_menu() {
             clear 2>/dev/null || true
         fi
         main_menu_banner
+        menu_status_dashboard
+        [[ -f "$SBOX_CONFIG" ]] && showprotocol
         if menu_use_gum; then
-            # Gum 占屏选择，状态区置于其上方；文本模式保持原版顺序（菜单→状态→输入）。
-            show_status_header
-            [[ -f "$SBOX_CONFIG" ]] && showprotocol
             menu_choose "主菜单" "${main_menu_items[@]}"
             if [[ "$MENU_CHOICE" == "17" ]]; then
                 MENU_CHOICE="0"
             fi
         else
-            local i
-            for i in "${!main_menu_items[@]}"; do
-                if [[ $i -eq 16 ]]; then
-                    printf '  0. %s\n' "${main_menu_items[$i]}"
-                else
-                    printf ' %2d. %s\n' "$((i + 1))" "${main_menu_items[$i]}"
-                fi
-            done
-            printf '\n'
-            show_status_header
-            [[ -f "$SBOX_CONFIG" ]] && showprotocol
+            main_menu_text_items
             read -r -p "请选择 [0-16]：" MENU_CHOICE || MENU_CHOICE="0"
         fi
         main_menu_dispatch "$MENU_CHOICE"

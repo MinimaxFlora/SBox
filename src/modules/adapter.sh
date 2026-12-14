@@ -898,11 +898,10 @@ core_manage() {
     fi
     case "$target" in
     stable | latest)
-        target="$(resolve_latest_core_version)"
-        [[ -n "$target" ]] || {
-            sbox_error "无法获取最新正式版版本号"
-            return 1
-        }
+        target="$(resolve_latest_core_version || true)"
+        if [[ -z "$target" ]]; then
+            target="$(prompt_core_version_fallback)" || return 1
+        fi
         ;;
     beta | prerelease)
         lapre >/dev/null 2>&1 || true

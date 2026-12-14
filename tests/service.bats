@@ -73,3 +73,80 @@ setup() {
     run sub_refresh
     [ "$status" -eq 0 ]
 }
+
+@test "resolve latest core version follows github redirect" {
+    curl() {
+        printf 'https://github.com/SagerNet/sing-box/releases/tag/v1.14.9'
+    }
+    run resolve_latest_core_version
+    [ "$status" -eq 0 ]
+    [ "$output" = "1.14.9" ]
+}
+
+@test "resolve latest core version falls back to jsdelivr" {
+    curl() {
+        case "$*" in
+        *data.jsdelivr.com*)
+            printf '{"versions":["1.15.0-beta.1","1.14.9","1.14.8"]}'
+            ;;
+        *) return 7 ;;
+        esac
+    }
+    SBOX_GITHUB_MIRRORS=""
+    run resolve_latest_core_version
+    [ "$status" -eq 0 ]
+    [ "$output" = "1.14.9" ]
+}
+
+@test "resolve latest core version fails cleanly offline" {
+    curl() { return 7; }
+    SBOX_GITHUB_MIRRORS=""
+    run resolve_latest_core_version
+    [ "$status" -ne 0 ]
+    [ -z "$output" ]
+}
+
+@test "install core latest uses builtin version when offline" {
+    curl() { return 7; }
+    SBOX_GITHUB_MIRRORS=""
+    install_core_version() { printf 'install:%s\n' "$1"; }
+    run install_core latest </dev/null
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"install:${SBOX_DEFAULT_CORE_VERSION}"* ]]
+}
+
+@test "core version fallback accepts manual input" {
+    run bash -c "
+        export SBOX_STATE_DIR='$SBOX_STATE_DIR' SBOX_NO_GUM=1
+        export SBOX_CORE_FALLBACK_INTERACTIVE=1
+        source '$SBOX_TEST_ROOT/tests/helper.bash'
+        source_sbox_modules
+        printf '2\nv1.14.8\n' | prompt_core_version_fallback
+    "
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1.14.8"* ]]
+}
+
+@test "core download falls back to mirror" {
+    local dest="$SBOX_STATE_DIR/core.tar.gz"
+    curl() {
+        local out="" url="${@: -1}"
+        while (($# > 0)); do
+            if [[ "$1" == "-o" ]]; then
+                out="$2"
+                shift 2
+            else
+                shift
+            fi
+        done
+        if [[ "$url" == https://gh-proxy.com/* ]]; then
+            printf 'tarball' >"$out"
+            return 0
+        fi
+        return 7
+    }
+    SBOX_GITHUB_MIRRORS="https://gh-proxy.com"
+    run download_core_tarball 1.14.9 sing-box-1.14.9-linux-amd64 "$dest"
+    [ "$status" -eq 0 ]
+    [ -s "$dest" ]
+}
