@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  qc:
+    name: ShellCheck / shfmt / Bats
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install QC tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck shfmt bats jq openssl
+
+      - name: Syntax check (bash -n)
+        run: |
+          for file in sbox.sh install.sh $(find src tests -type f \( -name '*.sh' -o -name '*.bash' \) | sort); do
+            bash -n "$file"
+          done
+
+      - name: ShellCheck
+        run: shellcheck sbox.sh install.sh $(find src -type f -name '*.sh' | sort)
+
+      - name: shfmt (4-space indent)
+        run: shfmt -i 4 -d sbox.sh install.sh $(find src -type f -name '*.sh' | sort)
+
+      - name: Structure check
+        run: |
+          for file in sbox.sh install.sh README.md LICENSE VERSION \
+            docs/parity.md \
+            src/core/common.sh src/ui/ui.sh \
+            src/protocols/protocols.sh src/certificate/cert.sh \
+            src/modules/argo.sh src/modules/menu.sh src/modules/adapter.sh \
+            src/network/network.sh src/services/service.sh \
+            src/subscription/subscription.sh; do
+            test -f "$file" || { echo "missing: $file"; exit 1; }
+          done
+          grep -q 'MinimaxFlora/SBox' install.sh
+          grep -q 'GNU GENERAL PUBLIC LICENSE' LICENSE
+          grep -qE '^[0-9]+\.[0-9]+\.[0-9]+' VERSION
+
+      - name: Bats tests
+        run: bats tests
