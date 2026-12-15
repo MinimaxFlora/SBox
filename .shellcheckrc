@@ -1,3 +1,0 @@
-# SBox is bash-only; pinning the dialect keeps editor and CI runs
-# from silently checking files as POSIX sh.
-shell=bash
