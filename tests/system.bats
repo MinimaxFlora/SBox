@@ -5,7 +5,7 @@ setup() { setup_sandbox; }
 
 @test "version ip get-port ss2022 pbk helpers" {
     run run_sb version
-    [[ "$output" == *"SBox-233"* ]]
+    [[ "$output" == *"SBox"* ]]
     [[ "$output" == *"1.14.9"* ]]
     run run_sb ip
     [ "$output" = "203.0.113.10" ]

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# SBox-233 installer. Independent implementation inspired by 233boy/sing-box
+# SBox installer. Independent implementation inspired by 233boy/sing-box
 # (GPL-3.0); no reference code is copied. Licensed under GPL-3.0, see LICENSE.
 
-SB233_REPO="MinimaxFlora/SBox-233"
+SB233_REPO="MinimaxFlora/SBox"
 SB233_ETC="${SB233_ETC:-/etc/sing-box}"
 SB233_CADDY_ETC="${SB233_CADDY_ETC:-/etc/caddy}"
 SB233_LOCAL_BIN="${SB233_LOCAL_BIN:-/usr/local/bin}"
@@ -41,7 +41,7 @@ err_unknown_arg|آرگومان ناشناخته: %s|Unknown argument: %s|未知�
 err_download|دانلود ناموفق بود: %s|Download failed: %s|下载失败：%s|Не удалось скачать: %s
 choose_language|لطفاً زبان را انتخاب کنید / Please choose a language:|Please choose a language / لطفاً زبان را انتخاب کنید:|请选择语言 / Please choose a language:|Выберите язык / Please choose a language:
 choose_channel|کانال هسته را انتخاب کنید:|Choose the core channel:|请选择核心通道：|Выберите канал ядра:
-install_welcome|به نصب‌کننده SBox-233 خوش آمدید!|Welcome to the SBox-233 installer!|欢迎来到 SBox-233 安装脚本世界哒！|Добро пожаловать в установщик SBox-233!
+install_welcome|به نصب‌کننده SBox خوش آمدید!|Welcome to the SBox installer!|欢迎来到 SBox 安装脚本世界哒！|Добро пожаловать в установщик SBox!
 installing|در حال نصب %s...|Installing %s...|正在安装 %s，请稍候...|Установка: %s...
 install_done|نصب انجام شد، گره پیش‌فرض Hysteria2 در بالا نشان داده شد|Installation finished, the default Hysteria2 node is shown above|安装完成，默认 Hysteria2 节点见上方|Установка завершена, узел Hysteria2 по умолчанию показан выше
 install_help|کاربرد: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|Usage: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|用法: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|Использование: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]
@@ -377,7 +377,7 @@ main() {
     fi
 
     # Script package: local directory, release asset, or branch archive.
-    ui_info "$(msg installing "SBox-233 script")"
+    ui_info "$(msg installing "SBox script")"
     if [[ "$LOCAL_INSTALL" == 1 ]]; then
         mkdir -p "$tmp/script"
         cp -r ./sing-box.sh ./install.sh ./src "$tmp/script/" 2>/dev/null || true

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# SBox-233 - sing-box multi-configuration manager.
+# SBox - sing-box multi-configuration manager.
 # Independent implementation inspired by 233boy/sing-box (GPL-3.0);
 # no reference code is copied. Licensed under GPL-3.0, see LICENSE.
 # Additions over the reference: domain (ACME) certificates for direct TLS
 # protocols, stable/beta core channels, and fa/en/zh/ru interface languages.
 
 SB233_VERSION="v1.0.0"
-SB233_REPO="MinimaxFlora/SBox-233"
+SB233_REPO="MinimaxFlora/SBox"
 SB233_ETC="${SB233_ETC:-/etc/sing-box}"
 SB233_CONF_DIR="$SB233_ETC/conf"
 SB233_BIN_DIR_CORE="$SB233_ETC/bin"
@@ -1003,7 +1003,7 @@ share_url() {
     local addr port name domain
     addr="$(node_address)"
     port="$(node_public_port)"
-    name="SBox-233-${P_PROTO}-${addr}"
+    name="SBox-${P_PROTO}-${addr}"
     domain="$(effective_cert_domain)"
     local hostport
     hostport="$(addr_for_url "$addr"):${port}"
@@ -2419,7 +2419,7 @@ help_command() {
 
 about_command() {
     print_separator
-    ui_label "SBox-233: " "$SB233_VERSION"
+    ui_label "SBox: " "$SB233_VERSION"
     echo "  $(msg about_ref)"
     echo "  GitHub: https://github.com/${SB233_REPO}"
     echo "  sing-box: https://sing-box.sagernet.org"
@@ -2542,7 +2542,7 @@ main() {
     case "$cmd" in
     main) main_menu ;;
     v | version)
-        echo "SBox-233 $SB233_VERSION"
+        echo "SBox $SB233_VERSION"
         local ver
         ver="$(core_version || true)"
         [[ -n "$ver" ]] && echo "sing-box $ver ($CORE_CHANNEL)"

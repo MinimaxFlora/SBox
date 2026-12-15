@@ -104,7 +104,7 @@ case "$url" in
     *api.github.com/repos/caddyserver/caddy/releases/latest*)
         echo '{"tag_name":"v2.10.0"}' | emit
         ;;
-    *api.github.com/repos/MinimaxFlora/SBox-233/releases/latest*)
+    *api.github.com/repos/MinimaxFlora/SBox/releases/latest*)
         echo '{"tag_name":"v1.0.0"}' | emit
         ;;
     *sing-box-*-linux-*.tar.gz)

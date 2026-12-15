@@ -1,4 +1,4 @@
-# SBox-233
+# SBox
 
 sing-box 多配置管理脚本：一条命令一个节点，添加 / 更改 / 查看 / 删除都在单命令内完成。
 参考 233boy/sing-box 的功能与业务逻辑独立实现（未复制其代码），以 GPL-3.0 发布，见 LICENSE。
@@ -11,9 +11,9 @@ sing-box 多配置管理脚本：一条命令一个节点，添加 / 更改 / �
 
 ## 安装
 
-安装命令（将 MinimaxFlora/SBox-233 的 install.sh 用 bash 进程替换方式运行）：
+安装命令（将 MinimaxFlora/SBox 的 install.sh 用 bash 进程替换方式运行）：
 
-    bash <(curl -fsSL https://raw.githubusercontent.com/MinimaxFlora/SBox-233/main/install.sh)
+    bash <(curl -fsSL https://raw.githubusercontent.com/MinimaxFlora/SBox/main/install.sh)
 
 安装参数：`-f <core.tar.gz>` 本地核心包、`-v <version>` 指定核心版本、`-l` 本地脚本安装、`-p <proxy>` 下载代理、`--channel stable|beta` / `--beta` 核心通道。安装完成后自动添加一个默认 Hysteria2 节点并打印分享链接。
 
