@@ -1,119 +1,71 @@
-# SBox
+# SBox-233
 
-sing-box 五协议一键管理脚本，面向 VPS 部署。VLESS-Reality-Vision、VMess-WS（+ Argo 隧道）、Hysteria2、TUIC v5、AnyTLS 五协议共存，一个交互菜单完成安装、变更、订阅与运维。
+sing-box 多配置管理脚本：一条命令一个节点，添加 / 更改 / 查看 / 删除都在单命令内完成。
+参考 233boy/sing-box 的功能与业务逻辑独立实现（未复制其代码），以 GPL-3.0 发布，见 LICENSE。
 
-项目地址：<https://github.com/MinimaxFlora/SBox>
+在参考功能之外新增三项：
 
-## 功能
-
-- **五协议共存**：VLESS-Reality-Vision、VMess-WS、Hysteria2、TUIC v5、AnyTLS，共用一个 UUID，VMess WS path 由 UUID 派生。
-- **证书两种模式**：自签证书（VMess 明文，可走 CDN/Argo）与 ACME 公开 CA 证书（域名/IP 两种申请方式，IP 证书短效自动续期，VMess 开启 TLS），四协议可独立切换。
-- **Argo 隧道**：Cloudflare 临时隧道与固定隧道可同时运行、互不影响，支持重置与停止，域名变更自动同步进节点链接与订阅。
-- **节点与订阅**：五协议分享链接与二维码、sing-box 客户端配置（SFA/SFI/SFW）、Mihomo/Clash 配置、聚合订阅；本地 IP 订阅服务（路径密码保护）、GitLab 订阅、Telegram 推送。
-- **域名分流**：WARP-WireGuard、WARP-Socks5、VPS 本地三通道 × IPv4/IPv6，按后缀域名或 geosite 分流。
-- **端口管理**：主端口变更、Hy2/TUIC 多端口跳跃复用（UDP DNAT 转发）。
-- **WARP 工具**：WARP/WARP Plus 账户注册与更换、WARP-plus-Socks5/Psiphon 多地区代理、Netflix/ChatGPT 解锁检测。
-- **内核管理**：sing-box 最新正式版/测试版/指定版本/旧版 1.10.7 切换，下载后版本自检，失败保留旧内核。
-- **系统工具**：BBR+FQ 一键开启、IPv4/IPv6/双栈探测与 IP 优先级、本地 IP 刷新、日志查看、脚本自更新、完整卸载。
-- **交互体验**：Gum 图形化菜单（不可用时自动回退纯文本），全部功能也有非交互子命令。
-
-## 系统要求
-
-| 项目 | 要求 |
-| --- | --- |
-| 系统 | Ubuntu / Debian / CentOS 系 / Alpine（不支持 Arch） |
-| 架构 | x86_64 / aarch64 / armv7l |
-| 权限 | root |
-| init | systemd 或 OpenRC |
-| 网络 | 能访问 GitHub（下载内核与更新）；ACME 申请需 80 端口公网可达（standalone 方式） |
-
-请确保 VPS 后台安全组已开放节点所用 TCP/UDP 端口。
+1. **域名证书**：Hysteria2 / AnyTLS / TUIC / Trojan / VMess-QUIC 等直连 TLS 协议可选域名证书（ACME）。首次添加需证书节点时选择自签或域名证书，之后复用、不再每次问域名；可随时切换回自签。域名会做解析校验，证书由 sing-box 内置 ACME 自动申请与续期。
+2. **核心通道**：安装与 `update core` 时可选正式版（stable）/ 测试版（beta）。
+3. **四语言界面**：波斯语（fa）/ English（en）/ 中文（zh）/ Русский（ru），首次运行选择，菜单或 `lang` 命令可切换；技术名词保留英文。
 
 ## 安装
 
-一键安装（下载脚本并打开菜单，选 1 完成节点安装）：
+安装命令（将 MinimaxFlora/SBox-233 的 install.sh 用 bash 进程替换方式运行）：
 
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/MinimaxFlora/SBox/main/install.sh)
-```
+    bash <(curl -fsSL https://raw.githubusercontent.com/MinimaxFlora/SBox-233/main/install.sh)
 
-非交互直接安装节点（自动端口、自签证书、随机 UUID）：
+安装参数：`-f <core.tar.gz>` 本地核心包、`-v <version>` 指定核心版本、`-l` 本地脚本安装、`-p <proxy>` 下载代理、`--channel stable|beta` / `--beta` 核心通道。安装完成后自动添加一个默认 Hysteria2 节点并打印分享链接。
 
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/MinimaxFlora/SBox/main/install.sh) install --yes
-```
+环境要求：root；Ubuntu/Debian/CentOS 系/SUSE/Alpine（apt-get/yum/zypper/apk）；systemd 或 OpenRC；amd64 或 arm64。
 
-脚本安装到 `/usr/local/lib/sbox`，快捷命令为 `sbox`（`/usr/local/bin/sbox`）。状态与配置统一在 `/etc/sbox`（兼容读取旧版 `/etc/s-box`）；生效配置为 `server.json`，`sb.json` 为兼容副本。
+## 使用
 
-## 启动与子命令
+无参数运行 `sing-box`（或 `sb`）进入主菜单（添加 / 更改 / 查看 / 删除 / 运行管理 / 更新 / 卸载 / 帮助 / 其他 / 关于）。
 
-```bash
-sbox                 # 打开交互菜单
-sbox install         # 一键安装五协议节点（可选 --yes/--core/--cert/--ports/--uuid/--argo）
-sbox status          # 服务与节点状态
-sbox share           # 刷新并查看分享链接/订阅
-sbox restart         # 重启 sing-box 服务
-sbox logs [行数]     # 查看日志
-sbox core [stable|beta|版本号]   # 内核安装/更新/切换
-sbox acme [status|renew|domain <域名>|ip <IP>]  # ACME 证书管理
-sbox warp [unlock|socks|status]  # WARP 解锁检测
-sbox bbr             # BBR+FQ 加速
-sbox update          # 更新 SBox 脚本
-sbox uninstall       # 卸载
-sbox help            # 帮助
-```
+常用快捷命令：
 
-全局选项：`--no-gum` 禁用 Gum 使用纯文本界面，`--debug` 输出调试日志。
+- `sing-box add hy2` 添加 Hysteria2（端口/密码自动）；`add reality` 添加 VLESS-REALITY；`add wss example.com` 添加 VMess-WS-TLS（Caddy 自动 TLS）；`add anytls 8443 pw example.com`
+- `sing-box info hy2` 查看（配置名支持模糊匹配）；`url reality` 只打印分享链接；`qr hy2` 终端二维码
+- `sing-box port hy2 9443` 改端口；更改项 passwd/id/host/path/method/sni/key/new/web/full 均可直接作命令
+- `sing-box del hy2` 删除（CLI 无确认）；`ddel hy2 tuic` 批量删除
+- `sing-box cert domain example.com` 直连 TLS 改用域名证书；`cert self` 切回自签；`cert status` 查看模式
+- `sing-box lang fa|en|zh|ru` 切换界面语言
+- `sing-box update core beta|stable` 按通道更新核心；`update sh` 更新脚本；`update caddy` 更新 Caddy
+- `sing-box start|stop|restart [caddy]`、`status`、`test`、`log [level]`、`dns [11|88|gg|cf|nosex|set|none]`、`bbr`
+- `sing-box fix [name]`、`fix-all`、`fix-caddyfile`、`fix-config.json`、`import`（导入 xray/v2ray）
+- `sing-box gen hy2` 只输出 JSON 不落盘；`no-auto-tls vws example.com` 不用 Caddy
+- `sing-box uninstall`、`reinstall`、`bin <args>` 透传核心命令
 
-## 菜单说明
+位置参数传 `auto` 表示自动生成。协议别名：ws/tcp/http/quic、wss/h2/hu、vws/vh2/vhu、tws/th2/thu、r/reality、rh2、ss、hy/hy2、tuic、trojan、anytls、socks、direct，也可写协议全名。
 
-主菜单共 16 项：
+## 协议
 
-| 编号 | 功能 | 编号 | 功能 |
-| --- | --- | --- | --- |
-| 1 | 一键安装 Sing-box | 9 | 刷新并查看节点/订阅 |
-| 2 | 删除卸载 Sing-box | 10 | 查看运行日志 |
-| 3 | 变更配置 | 11 | 一键 BBR+FQ 加速 |
-| 4 | 更改主端口/多端口跳跃 | 12 | 管理 ACME 域名/IP 证书 |
-| 5 | 三通道域名分流 | 13 | Warp 解锁检测 |
-| 6 | 关闭/重启 Sing-box | 14 | WARP-plus-Socks5/Psiphon 代理 |
-| 7 | 更新 SBox 脚本 | 15 | 刷新 IP 并更新节点 |
-| 8 | 更新/切换/指定内核版本 | 16 | 使用说明书 |
+TUIC、Trojan、Hysteria2、VMess-TCP/WS/HTTP/QUIC、Shadowsocks（含 SS2022）、VMess/VLESS/Trojan × WS/H2/HTTPUpgrade-TLS（Caddy 自动 TLS）、VLESS-REALITY、VLESS-HTTP2-REALITY、AnyTLS、Socks，以及隐藏的 Direct 端口转发。
 
-变更配置（菜单 3）子菜单：Reality 伪装域名/证书切换、UUID/Path、Argo 隧道、IP 优先级、Telegram 推送、WARP 账户、GitLab 订阅、本地 IP 订阅、CDN 优选地址。
+## 证书说明
 
-## 依赖
+- **自签**（默认）：全机共用一对自签证书，分享链接带 allowInsecure，Hysteria2 另带 pinSHA256 证书固定。
+- **域名证书**：`sing-box cert domain <域名>` 或首次添加直连 TLS 节点时选择。域名须解析到本机 IP（Cloudflare 须关代理 / DNS only）。切换后已有直连 TLS 节点自动重写，分享链接改用域名且不再带 insecure。
+- **`*-TLS` 协议**：由 Caddy 终止对外 TLS 并自动申请/续期公开证书，sing-box 入站只监听本机回环端口。
 
-安装流程自动安装运行依赖（按发行版分发）：`jq`、`curl`、`openssl`、`socat`、`iptables`、`qrencode`、`git`、`python3`、`expect` 等；Gum 为可选增强，安装失败自动回退纯文本菜单。sing-box 内核、cloudflared、acme.sh 按需下载到状态目录。
+## 目录结构
 
-## 更新
+- `/etc/sing-box/config.json` 主配置（log / dns / direct outbound）
+- `/etc/sing-box/bin/` sing-box 核心与自签证书 tls.cer / tls.key
+- `/etc/sing-box/conf/` 每节点一个 JSON，核心以 -C conf 合并加载
+- `/etc/sing-box/sh/` 脚本本体（sing-box.sh + src/ + install.sh）
+- `/etc/sing-box/lang` 界面语言；`channel` 核心通道；`cert.conf` 证书模式与域名
+- `/usr/local/bin/sing-box`、`sb` 软链到脚本；`/etc/caddy/` Caddyfile 与站点配置
 
-- 脚本更新：菜单 7 或 `sbox update`，整包下载校验后替换 `/usr/local/lib/sbox`，旧版本备份为 `/usr/local/lib/sbox.bak`。
-- 内核更新：菜单 8 或 `sbox core stable|beta|<版本号>`。
+## 开发
 
-## 卸载
+    shfmt -i 4 -w sing-box.sh install.sh src/i18n.sh tests/helper.bash
+    shellcheck sing-box.sh install.sh src/i18n.sh
+    bats tests/
 
-菜单 2 或 `sbox uninstall`：停止并删除 sing-box/Argo 服务、转发规则、状态目录 `/etc/sbox`（含旧版 `/etc/s-box`）与快捷命令。ACME 证书续期任务与 BBR 设置保留，如需清理请手动移除 crontab 中的 `sbox-acme-renew` 行与 `/etc/sysctl.d/99-sbox-bbr.conf`。
+测试全部使用 mock（核心、systemctl、curl、sysctl 均被替身，路径重定向到临时目录），不改真实系统。
 
-## 安全说明
+## 致谢与许可
 
-- 状态目录权限 0700，含 UUID、Token、密钥的配置文件权限 0600；订阅链接含路径密码，请勿公开分享。
-- 下载的安装包/更新包做路径穿越检查与结构/语法校验后才替换现有安装；内核下载后做版本自检。
-- 自签证书模式下客户端需跳过证书验证或使用链接内的指纹参数（pinSHA256）；需要公开可信证书时请申请 ACME 域名/IP 证书。
-- 关闭防火墙为可选操作且默认不执行；脚本不会在未确认时清空防火墙规则。
-- 请勿把 UUID、Argo Token、GitLab/Telegram Token 提交到公开仓库或发到公开渠道。
-
-## 开发与测试
-
-```bash
-make check   # shfmt -i 4 格式检查 + ShellCheck + bash -n
-make test    # Bats 测试（Mock，不改动真实系统）
-```
-
-功能对照清单见 [docs/parity.md](docs/parity.md)。
-
-## 许可证与上游归属
-
-本项目以 [GPL-3.0](LICENSE) 许可证发布。
-
-SBox 的功能与菜单行为参考了 [yonggekkk/sing-box-yg](https://github.com/yonggekkk/sing-box-yg)（GPL-3.0），为独立实现，代码与界面为原创；在此致谢上游作者。sing-box 内核来自 [SagerNet/sing-box](https://github.com/SagerNet/sing-box)，cloudflared 来自 Cloudflare，acme.sh 来自 [acmesh-official/acme.sh](https://github.com/acmesh-official/acme.sh)，各自遵循其许可证。
+功能设计参考 233boy/sing-box，感谢原作者。本项目为独立实现，以 GPL-3.0 发布。
