@@ -69,6 +69,12 @@ make_stubs() {
             "$cmd" "$BATS_TEST_TMPDIR" >"$MOCK_BIN/$cmd"
         chmod +x "$MOCK_BIN/$cmd"
     done
+    # Port checks must not see the host's listeners (CI runners may hold
+    # 443/8443), so report no bound ports inside the sandbox.
+    for cmd in ss netstat; do
+        printf '#!/usr/bin/env bash\nexit 0\n' >"$MOCK_BIN/$cmd"
+        chmod +x "$MOCK_BIN/$cmd"
+    done
     cat >"$MOCK_BIN/qrencode" <<'EOF'
 #!/usr/bin/env bash
 echo "QR:$*"
