@@ -165,3 +165,8 @@ JSON
     [ ! -e "$SB233_LOCAL_BIN/caddy" ]
     ! grep -q "alias sb" "$SB233_BASHRC"
 }
+
+@test "gum menu keeps stderr so the UI stays visible" {
+    ! grep -A 4 'gum choose' sing-box.sh | grep -q '2>/dev/null'
+    grep -q 'gum renders its UI on stderr' sing-box.sh
+}

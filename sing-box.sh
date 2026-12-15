@@ -2556,13 +2556,17 @@ main_menu() {
     )
     local choice=""
     if ensure_gum; then
-        local picked
+        local picked gum_status=0
+        # gum renders its UI on stderr; discarding it leaves a blank screen.
         picked="$(printf '%s\n' "${items[@]}" | gum choose \
             --header "╭( ･ㅂ･)و ✧ $(msg menu_title)" \
             --header.foreground 220 --cursor "❯ " --cursor.foreground 212 \
-            --selected.foreground 212 --height 12 2>/dev/null)" || picked=""
+            --selected.foreground 212 --height 12)" || gum_status=$?
         choice="$(printf '%s' "$picked" | sed -n 's/^ *\([0-9]*\)\..*/\1/p')"
-    else
+        # 130 is Ctrl+C; any other gum failure falls back to the text menu.
+        [[ "$gum_status" == 130 ]] && return 0
+    fi
+    if [[ -z "$choice" ]]; then
         echo -e "\033[1;33m╭( ･ㅂ･)و ✧ $(msg menu_title)\033[0m"
         local item
         for item in "${items[@]}"; do
