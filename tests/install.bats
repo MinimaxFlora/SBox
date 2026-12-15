@@ -18,7 +18,7 @@ make_core_tarball() {
         sing-box-1.14.9-linux-amd64
 }
 
-@test "local install with local core creates default hy2 node" {
+@test "local install with local core creates no default node" {
     make_core_tarball
     cd "$REPO_ROOT"
     run bash install.sh -l -f "$BATS_TEST_TMPDIR/core.tar.gz"
@@ -29,7 +29,7 @@ make_core_tarball() {
     [ -L "$SB233_LOCAL_BIN/sing-box" ]
     [ -L "$SB233_LOCAL_BIN/sb" ]
     grep -q "alias sb=" "$SB233_BASHRC"
-    [ "$(find "$SB233_ETC/conf" -name 'Hysteria2-*.json' | wc -l)" -eq 1 ]
+    [ "$(find "$SB233_ETC/conf" -name '*.json' 2>/dev/null | wc -l)" -eq 0 ]
     [ "$(cat "$SB233_ETC/channel")" = "stable" ]
 }
 

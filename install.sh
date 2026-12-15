@@ -43,7 +43,7 @@ choose_language|لطفاً زبان را انتخاب کنید / Please choose a
 choose_channel|کانال هسته را انتخاب کنید:|Choose the core channel:|请选择核心通道：|Выберите канал ядра:
 install_welcome|به نصب‌کننده SBox خوش آمدید!|Welcome to the SBox installer!|欢迎来到 SBox 安装脚本世界哒！|Добро пожаловать в установщик SBox!
 installing|در حال نصب %s...|Installing %s...|正在安装 %s，请稍候...|Установка: %s...
-install_done|نصب انجام شد، گره پیش‌فرض Hysteria2 در بالا نشان داده شد|Installation finished, the default Hysteria2 node is shown above|安装完成，默认 Hysteria2 节点见上方|Установка завершена, узел Hysteria2 по умолчанию показан выше
+install_done|نصب انجام شد، از منو گره اضافه کنید|Installation finished, add nodes from the menu|安装完成，请在菜单中添加节点|Установка завершена, добавьте узлы через меню
 install_help|کاربرد: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|Usage: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|用法: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|Использование: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]
 SB233_I18N
 }
@@ -439,9 +439,6 @@ main() {
 
     write_service
     SB233_NTP_FALLBACK="$ntp_fallback" "$SB233_ETC/sh/sing-box.sh" fix-config.json >/dev/null
-    # Default node matches the reference: one Hysteria2 node, ready to share.
-    # First direct-TLS node also asks the certificate type when interactive.
-    "$SB233_ETC/sh/sing-box.sh" add hy2
     ui_ok "$(msg install_done)"
 }
 

@@ -54,7 +54,7 @@ ui_warn() { echo -e "\033[33m⚠ $*\033[0m"; }
 ui_err() { echo -e "\033[31m✘ $*\033[0m" >&2; }
 ui_label() { echo -e "\033[36m$1\033[0m\033[1;32m$2\033[0m"; }
 ui_detail() { printf '\033[36m  %-26s\033[0m\033[1;32m%s\033[0m\n' "$1" "$2"; }
-ui_menu_item() { printf '\033[33m%2s. %s %s\033[0m\n' "$1" "$2" "$3"; }
+ui_menu_item() { printf '\033[33m%2s. %s  %s\033[0m\n' "$1" "$2" "$3"; }
 ui_prompt() { echo -n -e "\033[36m$1\033[0m"; }
 ui_prompt_warn() { echo -n -e "\033[33m$1\033[0m"; }
 
@@ -388,6 +388,19 @@ cert_fingerprint() {
         sed 's/^[^=]*=//; s/://g'
 }
 
+
+# Cloudflare DoH returns an empty body without the dns-json Accept header.
+dns_records() {
+    local domain="$1" type out=""
+    for type in A AAAA; do
+        out+=" $(curl -fsSL -H 'accept: application/dns-json' --max-time 8 \
+            "https://one.one.one.one/dns-query?name=${domain}&type=${type}" 2>/dev/null |
+            jq -r '.Answer[]?.data // empty' 2>/dev/null)"
+    done
+    out+=" $(getent ahosts "$domain" 2>/dev/null | awk '{print $1}' | sort -u)"
+    echo "$out"
+}
+
 # Domain must resolve to this server or ACME issuance will fail later anyway.
 validate_domain_dns() {
     local domain="$1"
@@ -396,10 +409,7 @@ validate_domain_dns() {
     fi
     local ip records
     ip="$(get_ip)"
-    records="$(fetch_stdout "https://one.one.one.one/dns-query?name=${domain}&type=A" 2>/dev/null |
-        jq -r '.Answer[]?.data // empty' 2>/dev/null)"
-    records+=" $(fetch_stdout "https://one.one.one.one/dns-query?name=${domain}&type=AAAA" 2>/dev/null |
-        jq -r '.Answer[]?.data // empty' 2>/dev/null)"
+    records="$(dns_records "$domain")"
     if [[ -n "$ip" && " $records " == *" $ip "* ]]; then
         return 0
     fi
@@ -408,8 +418,7 @@ validate_domain_dns() {
         ui_warn "$(msg dns_hint)"
         local _wait
         read_line _wait
-        records="$(fetch_stdout "https://one.one.one.one/dns-query?name=${domain}&type=A" 2>/dev/null |
-            jq -r '.Answer[]?.data // empty' 2>/dev/null)"
+        records="$(dns_records "$domain")"
         [[ -n "$ip" && " $records " == *" $ip "* ]] && return 0
         ui_err "$(msg err_dns_mismatch "$domain" "${ip:-?}")"
     fi

@@ -170,7 +170,7 @@ help_extra|cert [self/domain <domain>/status] گواهی؛ lang [fa/en/zh/ru] ز
 about_ref|این پروژه با الهام از 233boy/sing-box به‌صورت مستقل پیاده‌سازی شده و تحت GPL-3.0 منتشر می‌شود|This project is an independent implementation inspired by 233boy/sing-box, released under GPL-3.0|本项目参考 233boy/sing-box 独立实现，以 GPL-3.0 发布|Этот проект — независимая реализация по мотивам 233boy/sing-box, распространяется по GPL-3.0
 install_welcome|به نصب‌کننده SBox خوش آمدید!|Welcome to the SBox installer!|欢迎来到 SBox 安装脚本世界哒！|Добро пожаловать в установщик SBox!
 installing|در حال نصب %s...|Installing %s...|正在安装 %s，请稍候...|Установка: %s...
-install_done|نصب انجام شد، گره پیش‌فرض Hysteria2 در بالا نشان داده شد|Installation finished, the default Hysteria2 node is shown above|安装完成，默认 Hysteria2 节点见上方|Установка завершена, узел Hysteria2 по умолчанию показан выше
+install_done|نصب انجام شد، از منو گره اضافه کنید|Installation finished, add nodes from the menu|安装完成，请在菜单中添加节点|Установка завершена, добавьте узлы через меню
 install_help|کاربرد: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|Usage: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|用法: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]|Использование: install.sh [-f core.tar.gz] [-v version] [-l] [-p proxy] [--channel stable/beta] [--beta]
 SB233_I18N
 }
