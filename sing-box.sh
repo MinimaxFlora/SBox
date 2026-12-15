@@ -388,7 +388,6 @@ cert_fingerprint() {
         sed 's/^[^=]*=//; s/://g'
 }
 
-
 # Cloudflare DoH returns an empty body without the dns-json Accept header.
 dns_records() {
     local domain="$1" type out=""
