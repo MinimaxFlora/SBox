@@ -18,7 +18,8 @@ sb233_load_lang() {
         esac
     done <<'SB233_I18N'
 welcome|به دنیای مدیریت sing-box خوش آمدید!|Welcome to the sing-box manager world!|欢迎来到 sing-box 管理脚本世界哒！|Добро пожаловать в мир управления sing-box!
-author_repo|نویسنده: %s  ·  مخزن: %s|Author: %s  ·  Repository: %s|作者：%s  ·  仓库：%s|Автор: %s  ·  Репозиторий: %s
+author|نویسنده: %s|Author: %s|作者：%s|Автор: %s
+repository|مخزن: %s|Repository: %s|仓库：%s|Репозиторий: %s
 script_version|نسخه اسکریپت|Script version|脚本版本|Версия скрипта
 core_version|نسخه هسته sing-box|sing-box core version|sing-box 核心版本|Версия ядра sing-box
 core_channel|کانال هسته|Core channel|核心通道|Канал ядра

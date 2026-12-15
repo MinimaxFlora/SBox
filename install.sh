@@ -63,7 +63,7 @@ ui_info() { echo -e "\033[36m$*\033[0m"; }
 ui_ok() { echo -e "\033[1;32m✔ $*\033[0m"; }
 ui_warn() { echo -e "\033[33m⚠ $*\033[0m"; }
 ui_err() { echo -e "\033[31m✘ $*\033[0m" >&2; }
-ui_menu_item() { printf '\033[33m%2s. %s %s\033[0m\n' "$1" "$2" "$3"; }
+ui_menu_item() { printf '\033[33m%2s. %s\t%s\033[0m\n' "$1" "$2" "$3"; }
 ui_prompt() { echo -n -e "\033[36m$1\033[0m"; }
 
 CORE_FILE="" CORE_VERSION="" LOCAL_INSTALL=0 CHANNEL="stable" CHANNEL_SET=0

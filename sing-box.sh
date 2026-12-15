@@ -54,7 +54,7 @@ ui_warn() { echo -e "\033[33m⚠ $*\033[0m"; }
 ui_err() { echo -e "\033[31m✘ $*\033[0m" >&2; }
 ui_label() { echo -e "\033[36m$1\033[0m\033[1;32m$2\033[0m"; }
 ui_detail() { printf '\033[36m  %-26s\033[0m\033[1;32m%s\033[0m\n' "$1" "$2"; }
-ui_menu_item() { printf '\033[33m%2s. %s  %s\033[0m\n' "$1" "$2" "$3"; }
+ui_menu_item() { printf '\033[33m%2s. %s\t%s\033[0m\n' "$1" "$2" "$3"; }
 ui_prompt() { echo -n -e "\033[36m$1\033[0m"; }
 ui_prompt_warn() { echo -n -e "\033[33m$1\033[0m"; }
 
@@ -2507,19 +2507,20 @@ main_menu() {
         echo -e "\033[36m$(msg service_status)： \033[0m\033[41m $(msg stopped) \033[0m"
     fi
     print_separator
-    echo -e "\033[1;33m$(msg author_repo MinimaxFlora "https://github.com/${SB233_REPO}")\033[0m"
+    echo -e "\033[1;33m$(msg author MinimaxFlora)\033[0m"
+    echo -e "\033[1;33m$(msg repository "https://github.com/${SB233_REPO}")\033[0m"
     print_separator
     echo -e "\033[1;33m╭( ･ㅂ･)و ✧ $(msg menu_title)\033[0m"
     ui_menu_item 1 "➕" "$(msg menu_add)"
-    ui_menu_item 2 "✏️" "$(msg menu_change)"
+    ui_menu_item 2 "🔧" "$(msg menu_change)"
     ui_menu_item 3 "👀" "$(msg menu_view)"
-    ui_menu_item 4 "🗑️" "$(msg menu_delete)"
-    ui_menu_item 5 "🎛️" "$(msg menu_manage)"
-    ui_menu_item 6 "⬆️" "$(msg menu_update)"
+    ui_menu_item 4 "🚮" "$(msg menu_delete)"
+    ui_menu_item 5 "🎚️" "$(msg menu_manage)"
+    ui_menu_item 6 "🔄" "$(msg menu_update)"
     ui_menu_item 7 "🧹" "$(msg menu_uninstall)"
     ui_menu_item 8 "📚" "$(msg menu_help)"
     ui_menu_item 9 "🧰" "$(msg menu_other)"
-    ui_menu_item 10 "ℹ️" "$(msg menu_about)"
+    ui_menu_item 10 "📖" "$(msg menu_about)"
     print_separator
     local choice
     ui_prompt "$(msg prompt_choice "1-10")"
