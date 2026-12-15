@@ -39,7 +39,7 @@ menu_update|به‌روزرسانی|Update|更新|Обновление
 menu_uninstall|حذف نصب|Uninstall|卸载|Удалить
 menu_help|راهنما|Help|帮助|Справка
 menu_other|سایر|Other|其他|Прочее
-menu_about|درباره|About|关于|О программе
+menu_exit|خروج|Exit|退出|Выход
 prompt_choice|لطفاً یک گزینه انتخاب کنید (%s) (｡･ω･｡): |Please choose an option (%s) (｡･ω･｡): |请选择一个操作 (%s) (｡･ω･｡): |Выберите действие (%s) (｡･ω･｡): 
 prompt_select|لطفاً انتخاب کنید (%s): |Please select (%s): |请选择 (%s): |Выберите (%s): 
 invalid_option|گزینه نامعتبر است، لطفاً عددی بین %s وارد کنید|Invalid option, please enter a number in %s|无效的选项，请输入 %s 之间的数字哦~|Неверный вариант, введите число в диапазоне %s

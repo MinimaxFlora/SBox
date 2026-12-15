@@ -54,11 +54,43 @@ ui_warn() { echo -e "\033[33m⚠ $*\033[0m"; }
 ui_err() { echo -e "\033[31m✘ $*\033[0m" >&2; }
 ui_label() { echo -e "\033[36m$1\033[0m\033[1;32m$2\033[0m"; }
 ui_detail() { printf '\033[36m  %-26s\033[0m\033[1;32m%s\033[0m\n' "$1" "$2"; }
-ui_menu_item() { printf '\033[33m%2s. %s\t%s\033[0m\n' "$1" "$2" "$3"; }
+ui_menu_item() { printf '\033[33m%2s. %s  %s\033[0m\n' "$1" "$2" "$3"; }
 ui_prompt() { echo -n -e "\033[36m$1\033[0m"; }
 ui_prompt_warn() { echo -n -e "\033[33m$1\033[0m"; }
 
 is_interactive() { [[ -t 0 ]]; }
+
+has_gum() { [[ "${SB233_NO_GUM:-0}" != 1 ]] && command -v gum >/dev/null 2>&1; }
+
+# gum is cosmetic only: any download failure leaves the text menu in place.
+ensure_gum() {
+    has_gum && return 0
+    [[ "${SB233_NO_GUM:-0}" == 1 ]] && return 1
+    is_interactive || return 1
+    local arch tag tmp
+    case "$(uname -m)" in
+    x86_64 | amd64) arch=x86_64 ;;
+    aarch64 | arm64 | armv8*) arch=arm64 ;;
+    *) return 1 ;;
+    esac
+    tag="$(fetch_stdout "$SB233_GITHUB_API/repos/charmbracelet/gum/releases/latest" 2>/dev/null |
+        sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)"
+    [[ -n "$tag" ]] || return 1
+    tmp="$(mktemp -d)" || return 1
+    if fetch "https://github.com/charmbracelet/gum/releases/download/${tag}/gum_${tag#v}_Linux_${arch}.tar.gz" "$tmp/gum.tar.gz" &&
+        tar -xzf "$tmp/gum.tar.gz" -C "$tmp" 2>/dev/null; then
+        local bin
+        bin="$(find "$tmp" -type f -name gum | head -1)"
+        if [[ -n "$bin" ]]; then
+            mkdir -p "$SB233_LOCAL_BIN"
+            install -m 755 "$bin" "$SB233_LOCAL_BIN/gum" 2>/dev/null || cp "$bin" "$SB233_LOCAL_BIN/gum"
+            chmod +x "$SB233_LOCAL_BIN/gum" 2>/dev/null || true
+            hash -r 2>/dev/null || true
+        fi
+    fi
+    rm -rf "$tmp"
+    has_gum
+}
 
 # Reads one line into the named variable; EOF yields empty so menus can exit.
 read_line() {
@@ -2510,21 +2542,36 @@ main_menu() {
     echo -e "\033[1;33m$(msg author MinimaxFlora)\033[0m"
     echo -e "\033[1;33m$(msg repository "https://github.com/${SB233_REPO}")\033[0m"
     print_separator
-    echo -e "\033[1;33m╭( ･ㅂ･)و ✧ $(msg menu_title)\033[0m"
-    ui_menu_item 1 "➕" "$(msg menu_add)"
-    ui_menu_item 2 "🔧" "$(msg menu_change)"
-    ui_menu_item 3 "👀" "$(msg menu_view)"
-    ui_menu_item 4 "🚮" "$(msg menu_delete)"
-    ui_menu_item 5 "🎚️" "$(msg menu_manage)"
-    ui_menu_item 6 "🔄" "$(msg menu_update)"
-    ui_menu_item 7 "🧹" "$(msg menu_uninstall)"
-    ui_menu_item 8 "📚" "$(msg menu_help)"
-    ui_menu_item 9 "🧰" "$(msg menu_other)"
-    ui_menu_item 10 "📖" "$(msg menu_about)"
-    print_separator
-    local choice
-    ui_prompt "$(msg prompt_choice "1-10")"
-    read_line choice
+    local -a items=(
+        " 1. ➕  $(msg menu_add)"
+        " 2. 🔧  $(msg menu_change)"
+        " 3. 👀  $(msg menu_view)"
+        " 4. 🚮  $(msg menu_delete)"
+        " 5. 🎚️  $(msg menu_manage)"
+        " 6. 🔄  $(msg menu_update)"
+        " 7. 🧹  $(msg menu_uninstall)"
+        " 8. 📚  $(msg menu_help)"
+        " 9. 🧰  $(msg menu_other)"
+        "10. 🚪  $(msg menu_exit)"
+    )
+    local choice=""
+    if ensure_gum; then
+        local picked
+        picked="$(printf '%s\n' "${items[@]}" | gum choose \
+            --header "╭( ･ㅂ･)و ✧ $(msg menu_title)" \
+            --header.foreground 220 --cursor "❯ " --cursor.foreground 212 \
+            --selected.foreground 212 --height 12 2>/dev/null)" || picked=""
+        choice="$(printf '%s' "$picked" | sed -n 's/^ *\([0-9]*\)\..*/\1/p')"
+    else
+        echo -e "\033[1;33m╭( ･ㅂ･)و ✧ $(msg menu_title)\033[0m"
+        local item
+        for item in "${items[@]}"; do
+            echo -e "\033[33m${item}\033[0m"
+        done
+        print_separator
+        ui_prompt "$(msg prompt_choice "1-10")"
+        read_line choice
+    fi
     case "$choice" in
     "") return 0 ;;
     1) add_node ;;
@@ -2540,7 +2587,7 @@ main_menu() {
     7) uninstall_command ;;
     8) help_command ;;
     9) other_menu ;;
-    10) about_command ;;
+    10) return 0 ;;
     *) ui_err "(￣▽￣)ゞ $(msg invalid_option "1-10")" ;;
     esac
 }

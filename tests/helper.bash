@@ -17,6 +17,7 @@ setup_sandbox() {
     export SB233_SKIP_DNS_CHECK=1
     export SB233_NO_SERVICE=1
     export SB233_ALLOW_NONROOT=1
+    export SB233_NO_GUM=1
     export SB233_MANAGE_SLEEP=0
     export SB233_LANG=en
     export SB233_INIT=systemd

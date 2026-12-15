@@ -53,7 +53,10 @@ setup() { setup_sandbox; }
     [ "$(cat "$SB233_ETC/lang")" = "zh" ]
     run bash -c 'printf "10\n" | bash "$1/sing-box.sh"' _ "$REPO_ROOT"
     [[ "$output" == *"添加配置"* ]]
-    [[ "$output" == *"关于"* ]]
+    [[ "$output" == *"退出"* ]]
+    [[ "$output" == *"作者：MinimaxFlora"* ]]
+    [[ "$output" == *"仓库：https://github.com/MinimaxFlora/SBox"* ]]
+    [[ "$output" != *"author_repo"* ]]
     run_sb lang fa >/dev/null
     run bash -c 'printf "\n" | bash "$1/sing-box.sh"' _ "$REPO_ROOT"
     [[ "$output" == *"افزودن پیکربندی"* ]]
